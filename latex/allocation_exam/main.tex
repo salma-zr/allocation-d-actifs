@@ -1,0 +1,635 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{geometry}
+\geometry{margin=2.2cm}
+
+\usepackage{amsmath,amssymb,mathtools,amsthm}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue}
+
+\setlist[itemize]{leftmargin=*,topsep=2pt,itemsep=2pt}
+\setlist[enumerate]{leftmargin=*,topsep=2pt,itemsep=2pt}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\Cov}{\mathrm{Cov}}
+\newcommand{\diag}{\mathrm{diag}}
+\newcommand{\Tr}{\mathrm{Tr}}
+\newcommand{\dd}{\,\mathrm{d}}
+
+\newtheorem{theorem}{Théorème}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remarque}
+
+\title{\textbf{Allocation d'actifs et arbitrage multi-asset}\\
+\large Fiche complète (compréhension + préparation examen)}
+\author{Version générée (alignée avec le support ``Allocation d'actifs et arbitrage multi-asset'', J.-G. Attali, 2025--2026)}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\textbf{Objectif} : partir de zéro \emph{sans} faire un simple résumé, puis basculer en mode \emph{examen} sur les exercices typiques (Markowitz/CAPM et surtout allocation dynamique à la Merton, HJB, multi-actifs, etc.).
+\end{center}
+
+\tableofcontents
+\bigskip
+
+% ============================================================
+\section*{PARTIE 1 --- COMPRÉHENSION CONCEPTUELLE}
+\addcontentsline{toc}{section}{PARTIE 1 --- COMPRÉHENSION CONCEPTUELLE}
+
+\subsection*{1. Pourquoi l'allocation d'actifs existe ? (intuition économique)}
+\addcontentsline{toc}{subsection}{1. Pourquoi l'allocation d'actifs existe ? (intuition économique)}
+Un investisseur arbitre entre des \emph{classes d'actifs} (actions, obligations, crédit, devises, commodities, etc.) parce que :
+\begin{itemize}
+  \item \textbf{Les rendements attendus ne sont pas identiques} : certaines expositions sont rémunérées sur le long terme par une \emph{prime de risque}.
+  \item \textbf{Le risque est multidimensionnel} : volatilité, corrélations, asymétrie, queues de distribution, liquidité, etc.
+  \item \textbf{La contrainte clé} : on veut un portefeuille qui maximise la performance \emph{pour un niveau de risque acceptable}, compte tenu d'un horizon et de contraintes (levier, vente à découvert, benchmark, etc.).
+\end{itemize}
+Le support de cours insiste sur la hiérarchie \emph{stratégique / tactique / exécution} : la finance quantitative intervient surtout via la mesure/estimation du risque (matrices de covariance, facteurs), la prévision (économétrie, signaux) et l'optimisation.
+
+\subsection*{2. Intuition moyenne--variance (Markowitz)}
+\addcontentsline{toc}{subsection}{2. Intuition moyenne--variance (Markowitz)}
+\paragraph{(1) Intuition économique (sans formule).}
+Dans un monde où le risque pertinent est la \textbf{variabilité} des rendements, tu acceptes du risque si et seulement si tu es compensé par du rendement. Un portefeuille est bon s'il offre \textbf{beaucoup de rendement pour peu de risque}. La diversification est utile car deux actifs risqués peuvent, ensemble, être \emph{moins risqués} si leurs variations ne coïncident pas.
+
+\paragraph{(2) Formulation mathématique.}
+On considère \(N\) actifs risqués. Soit \(R\in\R^N\) le vecteur des rendements (ou des \emph{primes} en excès du sans risque), \(\mu=\E[R]\) et \(\Sigma=\Cov(R)\) (matrice \(N\times N\)).
+Pour un vecteur de poids \(x\in\R^N\), le rendement espéré est \(x^\top\mu\) et la variance est \(x^\top \Sigma x\).
+Le problème \emph{moyenne--variance} (version « utilité quadratique ») est :
+\[
+\max_{x\in\R^N}\;\Big(x^\top \mu - \frac{\lambda}{2}\,x^\top\Sigma x\Big),
+\]
+où \(\lambda>0\) est l'aversion au risque. Condition du premier ordre :
+\[
+\nabla_x\Big(x^\top \mu - \frac{\lambda}{2}x^\top\Sigma x\Big)=\mu-\lambda\Sigma x=0
+\quad\Rightarrow\quad
+x^\star=\frac{1}{\lambda}\Sigma^{-1}\mu.
+\]
+(Dans le support, on l'écrit avec \(\bm\pi\) pour les primes espérées : \(x^\star=\frac{1}{\lambda}\Sigma^{-1}\bm\pi\).)
+
+\paragraph{(3) Pourquoi c'est important en allocation d'actifs.}
+\begin{itemize}
+  \item \textbf{C'est le socle} : tu apprends à raisonner en \(\mu\) et \(\Sigma\), donc en \emph{volatilités et corrélations}.
+  \item \textbf{Ça explique les portefeuilles « extrêmes »} : \(\Sigma^{-1}\mu\) amplifie les erreurs d'estimation, d'où l'instabilité pratique.
+  \item \textbf{Ça donne une lecture multi-asset} : chaque nouvel actif apporte de la performance \emph{et} modifie la covariance du portefeuille.
+\end{itemize}
+
+\subsection*{3. Frontière efficiente}
+\addcontentsline{toc}{subsection}{3. Frontière efficiente}
+\paragraph{(1) Intuition économique.}
+Parmi tous les portefeuilles possibles, certains sont \textbf{dominé}s : il existe un autre portefeuille avec \emph{plus de rendement et moins de risque}. La \textbf{frontière efficiente} est l'ensemble des meilleurs compromis : à risque donné, c'est le rendement maximal ; à rendement donné, c'est le risque minimal.
+
+\paragraph{(2) Formulation mathématique.}
+Deux formulations équivalentes (sous convexité) :
+\begin{itemize}
+  \item Minimiser la variance sous contrainte de rendement :
+  \[
+  \min_x \; x^\top\Sigma x \quad\text{s.c.}\quad x^\top\mu = m,\;\; \text{(et contraintes de budget si besoin).}
+  \]
+  \item Maximiser une utilité quadratique (cf. Markowitz) en faisant varier \(\lambda\).
+\end{itemize}
+La frontière est un \emph{arc} (hyperbole en \((\sigma,\mu)\) en général) et elle est convexe.
+
+\paragraph{(3) Importance en allocation.}
+Elle te dit \emph{ce qui est rationnel} si ta mesure de risque est la variance. En pratique, elle sert de repère : si ton portefeuille est loin de la frontière, il y a (en théorie) un gain « gratuit » en réallocation.
+
+\subsection*{4. Ratio de Sharpe (interprétation économique)}
+\addcontentsline{toc}{subsection}{4. Ratio de Sharpe (interprétation économique)}
+\paragraph{(1) Intuition économique.}
+Le ratio de Sharpe mesure combien tu es payé \textbf{par unité de risque total}. C'est un « prix » du risque : une stratégie à Sharpe élevé transforme efficacement du risque en rendement \emph{au-dessus du sans risque}.
+
+\paragraph{(2) Formulation mathématique.}
+Pour un portefeuille \(P\) de rendement \(R_P\) et taux sans risque \(r_f\) :
+\[
+\mathrm{Sh}(P)=\frac{\E[R_P-r_f]}{\sqrt{\Var(R_P-r_f)}}.
+\]
+En continu, on parle souvent de \emph{Sharpe instantané} : \((\mu-r)/\sigma\).
+
+\paragraph{(3) Importance en allocation.}
+\begin{itemize}
+  \item \textbf{Comparer des stratégies} sur la même unité de temps (annualisation cohérente).
+  \item \textbf{Lien direct avec Merton} : le Sharpe \((\mu-r)/\sigma\) apparaît dans la solution optimale (Partie 2).
+  \item \textbf{Attention examen} : Sharpe \(\neq\) « certitude de gagner » ; c'est un ratio moyen/risque, sensible aux queues et à l'asymétrie.
+\end{itemize}
+
+\subsection*{5. CAPM (si présent) : risque systématique et prime de risque}
+\addcontentsline{toc}{subsection}{5. CAPM (si présent) : risque systématique et prime de risque}
+\paragraph{(1) Intuition économique.}
+Le CAPM dit : dans un marché « efficient » avec un portefeuille de marché, \textbf{tu n'es rémunéré que pour le risque que tu ne peux pas diversifier}. Ton risque pertinent est l'exposition au marché (le \(\beta\)), pas la volatilité idiosyncratique.
+
+\paragraph{(2) Formulation mathématique.}
+Pour un actif \(i\) et le portefeuille de marché \(M\) :
+\[
+\E[R_i]-r_f=\beta_i\big(\E[R_M]-r_f\big),
+\quad
+\beta_i=\frac{\Cov(R_i,R_M)}{\Var(R_M)}.
+\]
+L'alpha (Jensen) mesure la sur/sous-performance après correction de l'exposition marché :
+\[
+\alpha_i=\E[R_i]-\Big(r_f+\beta_i(\E[R_M]-r_f)\Big).
+\]
+
+\paragraph{(3) Importance en allocation.}
+En construction de portefeuille, le CAPM sert à :
+\begin{itemize}
+  \item \textbf{Décomposer performance et risque} (beta vs alpha).
+  \item \textbf{Comprendre l'efficience} (Fama/Jensen) : battre le marché \(\Rightarrow\) soit du risque caché, soit de l'information, soit de la chance, soit un mauvais modèle.
+\end{itemize}
+
+\subsection*{6. Aversion au risque : CRRA vs CARA}
+\addcontentsline{toc}{subsection}{6. Aversion au risque : CRRA vs CARA}
+\paragraph{(1) Intuition économique.}
+L'aversion au risque décrit \textbf{combien} tu détestes l'incertitude et comment ce dégoût change avec ta richesse.
+\begin{itemize}
+  \item \textbf{CRRA} : aversion relative constante ; tu risques une \emph{fraction} stable de ta richesse.
+  \item \textbf{CARA} : aversion absolue constante ; tu risques un \emph+montant+ plus stable.
+\end{itemize}
+
+\paragraph{(2) Formulation mathématique.}
+\begin{itemize}
+  \item Utilité CRRA (puissance) : \(U(w)=\frac{w^{1-\gamma}}{1-\gamma}\) (ou \(U(w)=\ln w\) si \(\gamma=1\)), \(\gamma>0\).
+  \item Utilité CARA (exponentielle) : \(U(w)=-e^{-aw}\), \(a>0\).
+\end{itemize}
+Les mesures d'aversion d'Arrow--Pratt :
+\[
+A(w)=-\frac{U''(w)}{U'(w)},\qquad R(w)=-w\frac{U''(w)}{U'(w)}.
+\]
+CRRA : \(R(w)=\gamma\) constant. CARA : \(A(w)=a\) constant.
+
+\paragraph{(3) Importance en allocation.}
+Le choix d'utilité détermine la \textbf{forme} de la stratégie optimale (en particulier en dynamique : proportion constante en CRRA, demande indépendante de \(w\) en CARA).
+
+\subsection*{7. Rôle de la volatilité et de la corrélation}
+\addcontentsline{toc}{subsection}{7. Rôle de la volatilité et de la corrélation}
+\paragraph{(1) Intuition économique.}
+La volatilité mesure l'amplitude des fluctuations d'un actif ; la corrélation dit si deux actifs « tombent ensemble » (mauvais) ou se compensent (bon). La diversification est donc \textbf{une gestion de co-mouvements}, pas une simple multiplication du nombre d'actifs.
+
+\paragraph{(2) Formulation mathématique.}
+Pour un portefeuille \(x\), la variance est \(x^\top\Sigma x\). Pour \(N=2\) avec volat. \(\sigma_1,\sigma_2\) et corrélation \(\rho\) :
+\[
+\Var(x_1R_1+x_2R_2)=x_1^2\sigma_1^2+x_2^2\sigma_2^2+2x_1x_2\rho\sigma_1\sigma_2.
+\]
+
+\paragraph{(3) Importance en allocation multi-asset.}
+Une poche « diversifiante » est celle dont la contribution au risque marginal est faible, i.e. dont les covariances avec le reste sont faibles/négatives, surtout dans les stress (piège : les corrélations montent en crise).
+
+\subsection*{8. Diversification multi-asset (et pièges pratiques)}
+\addcontentsline{toc}{subsection}{8. Diversification multi-asset (et pièges pratiques)}
+\paragraph{(1) Intuition économique.}
+Multi-asset = combiner des moteurs économiques différents (croissance, inflation, aversion au risque, politique monétaire, etc.) pour stabiliser la performance. Mais la diversification est fragile si :
+\begin{itemize}
+  \item les corrélations varient dans le temps,
+  \item les distributions ne sont pas gaussiennes (spreads de crédit, options),
+  \item les séries ne sont pas homogènes (devises, horaires de cotation, jours fériés).
+\end{itemize}
+
+\paragraph{(2) Formulation mathématique (version « facteur »).}
+Le support montre des modèles factoriels :
+\[
+R = \alpha + B F + \varepsilon,\qquad \Sigma = B\Sigma_F B^\top + \Sigma_\varepsilon,
+\]
+avec \(F\) facteurs (souvent supposés décorrélés) et \(\Sigma_\varepsilon\) (souvent diagonale).
+
+\paragraph{(3) Importance en allocation.}
+Les facteurs réduisent le nombre de paramètres à estimer (crucial quand \(N\) est grand) et permettent de contrôler des expositions (duration sur la courbe des taux, market-neutral, etc.).
+
+\subsection*{9. Allocation statique vs dynamique}
+\addcontentsline{toc}{subsection}{9. Allocation statique vs dynamique}
+\paragraph{(1) Intuition économique.}
+\begin{itemize}
+  \item \textbf{Statique (1 période)} : tu choisis \(x\) maintenant, tu encaisses le résultat à horizon.
+  \item \textbf{Dynamique (continu / multi-périodes)} : tu peux rééquilibrer ; la valeur de la flexibilité est immense. Ton portefeuille optimal tient compte de l'évolution de la richesse et des opportunités d'investissement.
+\end{itemize}
+
+\paragraph{(2) Formulation mathématique.}
+Statique : Markowitz. Dynamique : contrôle stochastique sur la richesse \(W_t\) avec stratégie \(\pi_t\) (proportions ou montants) et objectif \(\max \E[U(W_T)]\).
+
+\paragraph{(3) Importance.}
+La dynamique explique :
+\begin{itemize}
+  \item des règles de gestion simples (ex. \emph{proportion constante} en CRRA dans le cas standard),
+  \item l'apparition du \textbf{Sharpe} dans la décision,
+  \item la différence entre « optimiser à horizon » et « gérer en continu ».
+\end{itemize}
+
+\subsection*{10. Problème de Merton (allocation dynamique en temps continu)}
+\addcontentsline{toc}{subsection}{10. Problème de Merton (allocation dynamique en temps continu)}
+\paragraph{(1) Intuition économique.}
+Tu as un actif sans risque et un ou plusieurs actifs risqués. À chaque instant, tu choisis combien investir dans le risqué. Le compromis rendement/risque se fait en continu : si la prime de risque est élevée ou la volatilité faible, tu prends plus de risque ; si tu es plus avers au risque, tu prends moins de risque.
+
+\paragraph{(2) Formulation mathématique (aperçu).}
+En dimension 1 :
+\[
+\frac{\dd S_t}{S_t}=\mu\dd t+\sigma\dd B_t,\qquad \frac{\dd B_t}{B_t}=r\dd t,
+\]
+et une stratégie \(\pi_t\) (fraction de richesse en risqué) induit une dynamique de richesse \(W_t\).
+L'objectif : \(\sup_{\pi}\E[U(W_T)]\).
+La résolution passe par \textbf{HJB} (voir Partie 2 pour la mécanique complète).
+
+\paragraph{(3) Importance.}
+Merton est \emph{le} modèle canonique qui relie :
+\begin{itemize}
+  \item prime de risque \(\mu-r\), volatilité \(\sigma\), Sharpe \((\mu-r)/\sigma\),
+  \item aversion \(\gamma\),
+  \item allocation optimale (souvent une proportion constante).
+\end{itemize}
+
+\subsection*{11. HJB : intuition (pas juste l'équation)}
+\addcontentsline{toc}{subsection}{11. HJB : intuition (pas juste l'équation)}
+\paragraph{Intuition économique.}
+La HJB formalise un principe simple : \textbf{si ta stratégie est optimale}, alors en regardant un petit intervalle de temps \(\Delta t\), tu dois être indifférent entre :
+\begin{itemize}
+  \item la valeur « optimale » maintenant,
+  \item la meilleure décision immédiate + la valeur optimale du futur (en moyenne, compte tenu du risque).
+\end{itemize}
+Autrement dit : \textbf{optimalité locale} \(\Rightarrow\) \textbf{équation globale}.
+
+\paragraph{Forme mathématique (aperçu).}
+Si \(V(t,w)\) est la valeur maximale atteignable à date \(t\) avec richesse \(w\), alors :
+\[
+0=\sup_{\pi}\Big\{V_t(t,w)+\mathcal{L}^{\pi}V(t,w)\Big\},
+\]
+où \(\mathcal{L}^\pi\) est le générateur d'Itô associé à la dynamique de \(W_t\) sous contrôle \(\pi\).
+
+\subsection*{12. Stratégie à proportion constante et pourquoi c'est contrariant}
+\addcontentsline{toc}{subsection}{12. Stratégie à proportion constante et pourquoi c'est contrariant}
+\paragraph{(1) Intuition économique.}
+Une stratégie à proportion constante impose \(\pi_t\equiv \pi^\star\) : toujours la même fraction en risqué. Cela implique :
+\begin{itemize}
+  \item si le marché baisse, ta richesse baisse donc tu dois \emph{racheter} pour revenir à la fraction cible ;
+  \item si le marché monte, tu dois \emph{vendre} pour réduire l'exposition.
+\end{itemize}
+Donc c'est \textbf{contrariant} (buy low / sell high).
+
+\paragraph{(2) Mathématique (idée).}
+Si \(\pi^\star\) est constant, le montant investi en risqué est \(\pi^\star W_t\). Toute variation de \(W_t\) induit un rééquilibrage mécanique.
+
+\paragraph{(3) Importance.}
+C'est une règle simple qui émerge d'un problème optimal (Merton-CRRA). Elle éclaire la logique des stratégies « rebalancing » et leur différence avec les stratégies « momentum ».
+
+\subsection*{13. Arbitrage et absence d'opportunité gratuite}
+\addcontentsline{toc}{subsection}{13. Arbitrage et absence d'opportunité gratuite}
+\paragraph{(1) Intuition économique.}
+Une \textbf{opportunité d'arbitrage} est un gain sans risque et sans mise initiale (ou à risque nul). Si elle existe, tout le monde la prend, les prix bougent, et l'opportunité disparaît : c'est un principe de cohérence des prix.
+
+\paragraph{(2) Formulation standard.}
+Dans un modèle de prix (discret ou continu), l'absence d'arbitrage est équivalente (sous conditions) à l'existence d'une \textbf{mesure de probabilité risque-neutre} \(\mathbb{Q}\) sous laquelle les prix actualisés sont des martingales.
+Une formulation moderne : \emph{No Free Lunch with Vanishing Risk} (NFLVR) \(\Leftrightarrow\) existence d'une mesure martingale équivalente.
+
+\paragraph{(3) Importance en multi-asset.}
+\begin{itemize}
+  \item Elle justifie les relations de prix entre actifs (couvertures, réplications, « cohérence » entre sous-jacents).
+  \item Elle évite de construire des portefeuilles « trop beaux » qui reposent sur des incohérences de modélisation (ex. volatilités/corrélations incompatibles).
+\end{itemize}
+
+\subsection*{À retenir absolument (résumé ultra-ciblé)}
+\addcontentsline{toc}{subsection}{À retenir absolument (résumé ultra-ciblé)}
+\begin{itemize}
+  \item \textbf{Markowitz} : rendement attendu vs risque (variance), rôle central de \(\Sigma\) et de \(\Sigma^{-1}\mu\).
+  \item \textbf{Frontière efficiente} : seuls les portefeuilles non dominés sont rationnels.
+  \item \textbf{Sharpe} : rémunération du risque ; en continu, \((\mu-r)/\sigma\) structure les solutions dynamiques.
+  \item \textbf{CAPM} : prime de risque liée au risque systématique (\(\beta\)); efficience = risque rémunéré.
+  \item \textbf{Diversification} : ce n'est pas « plus d'actifs », c'est « meilleure structure de corrélation ».
+  \item \textbf{Dynamique (Merton/HJB)} : on optimise \(\E[U(W_T)]\); la HJB formalise l'optimalité ; CRRA \(\Rightarrow\) proportion constante.
+  \item \textbf{Arbitrage} : pas de gain gratuit ; cohérence des prix \(\Rightarrow\) mesures martingales/risque-neutre.
+\end{itemize}
+
+\subsection*{Erreurs fréquentes des étudiants}
+\addcontentsline{toc}{subsection}{Erreurs fréquentes des étudiants}
+\begin{itemize}
+  \item Confondre \textbf{rendement} (dividende) et \textbf{rentabilité} (variation de prix), ou oublier le total return.
+  \item Croire que la diversification « marche toujours » : en crise, les corrélations changent, la gaussienne explose.
+  \item Appliquer Markowitz en aveugle : \(\Sigma^{-1}\) amplifie le bruit, d'où les portefeuilles extrêmes.
+  \item Interpréter le Sharpe comme une probabilité de gain.
+  \item En dynamique : oublier que \(\pi_t\) est un \textbf{contrôle adapté} (pas une constante choisie une fois pour toutes sauf cas).
+\end{itemize}
+
+\subsection*{Pièges conceptuels typiques}
+\addcontentsline{toc}{subsection}{Pièges conceptuels typiques}
+\begin{itemize}
+  \item \textbf{Moyenne--variance} suppose implicitement que variance capture le risque (gaussien/quadratique).
+  \item \textbf{CAPM} : tester l'efficience revient souvent à tester le modèle (problème de spécification).
+  \item \textbf{Multi-asset international} : non-simultanéité des données, devise de consolidation, jours fériés.
+  \item \textbf{Arbitrage} : une relation « empirique » n'est pas une relation d'arbitrage (ex. Fed model = signal, pas identité).
+\end{itemize}
+
+% ============================================================
+\section*{PARTIE 2 --- PRÉPARATION MATHÉMATIQUE À L'EXAMEN}
+\addcontentsline{toc}{section}{PARTIE 2 --- PRÉPARATION MATHÉMATIQUE À L'EXAMEN}
+
+\textbf{Règle de cette partie} : plus de prose générale. On déroule les \emph{recettes} et les calculs.
+
+\subsection*{0. Cadre standard (notation unique à réutiliser partout)}
+\addcontentsline{toc}{subsection}{0. Cadre standard (notation unique à réutiliser partout)}
+\begin{itemize}
+  \item Actif sans risque : \(B_t\) avec \(\dd B_t = r B_t \dd t\).
+  \item \(d\) actifs risqués : \(S_t\in \R^d\) avec
+  \[
+  \frac{\dd S_t}{S_t} = \mu \dd t + \sigma \dd W_t,
+  \]
+  où \(W_t\in \R^m\) est un Brownien, \(\mu\in\R^d\), \(\sigma\in\R^{d\times m}\), et \(\Sigma := \sigma\sigma^\top\in\R^{d\times d}\) (covariance instantanée).
+  \item Contrôle (allocation) : \(\pi_t\in\R^d\) = \textbf{fractions} de richesse en actifs risqués. (Alternative : \( \theta_t\) montants ; attention à ce que l'énoncé utilise.)
+  \item Prime de risque : \( \mu - r\1 \).
+  \item Objectif : \(\sup_{\pi}\E[U(W_T)]\) (parfois avec conso ; ici on se concentre sur terminal wealth).
+\end{itemize}
+
+\subsection*{1. Dynamique de la richesse (déduction complète)}
+\addcontentsline{toc}{subsection}{1. Dynamique de la richesse (déduction complète)}
+\paragraph{Type d'exercice.}
+On te donne \(r,\mu,\sigma\) et une stratégie \(\pi_t\). On te demande \(\dd W_t\) puis l'exprimer sous forme « drift + diffusion ».
+
+\paragraph{Méthode générale.}
+Écrire la richesse comme somme des positions sur les actifs. En fractions : montant en risqué \(=\pi_t W_t\), en sans risque \(=(1-\1^\top\pi_t)W_t\) si budget total.
+
+\paragraph{Déduction.}
+En fractions \(\pi_t\) (auto-financée, sans consommation) :
+\[
+\dd W_t
+= (1-\1^\top\pi_t)W_t\frac{\dd B_t}{B_t} + \sum_{i=1}^d \pi_t^{(i)} W_t \frac{\dd S_t^{(i)}}{S_t^{(i)}}.
+\]
+Or \(\frac{\dd B_t}{B_t}=r\dd t\) et \(\frac{\dd S_t}{S_t}=\mu\dd t+\sigma \dd W_t\). Donc
+\[
+\dd W_t
+= W_t\Big(r + \pi_t^\top(\mu-r\1)\Big)\dd t
+ W_t\,\pi_t^\top\sigma \dd W_t.
+\]
+En dimension 1 : \(\dd W_t = W_t\big(r+\pi_t(\mu-r)\big)\dd t + W_t\pi_t\sigma \dd B_t\).
+
+\paragraph{Pièges classiques.}
+\begin{itemize}
+  \item Mélanger \(\pi\) fraction et \(\theta\) montant.
+  \item Oublier le terme \(r(1-\1^\top\pi)\) ou oublier que \(\Sigma=\sigma\sigma^\top\).
+  \item Mettre \(\sigma^2\) au mauvais endroit : diffusion \(= W\pi\sigma\), variance instantanée \(=W^2\pi^\top\Sigma\pi\).
+\end{itemize}
+
+\subsection*{2. Calcul du générateur d'Itô}
+\addcontentsline{toc}{subsection}{2. Calcul du générateur d'Itô}
+\paragraph{Type d'exercice.}
+On te demande \(\mathcal{L}^\pi f(t,w)\) pour une fonction test \(f\) et la dynamique de \(W_t\).
+
+\paragraph{Formule à connaître.}
+Si \(\dd W_t = b^\pi(t,W_t)\dd t + a^\pi(t,W_t)\dd B_t\) (scalaire), alors pour \(f\in C^{1,2}\) :
+\[
+\mathcal{L}^\pi f(t,w) = b^\pi(t,w) f_w(t,w) + \tfrac12 (a^\pi(t,w))^2 f_{ww}(t,w).
+\]
+Avec \(W_t\) scalaire mais Brownien multidimensionnel, seule la variance instantanée intervient : \(\|a^\pi\|^2\).
+
+\paragraph{Application au Merton (fractions, multi-actifs).}
+Ici
+\[
+b^\pi(t,w)= w\Big(r+\pi^\top(\mu-r\1)\Big),\qquad
+\text{Var inst.} = w^2 \pi^\top\Sigma\pi.
+\]
+Donc :
+\[
+\mathcal{L}^\pi f(t,w) = w\Big(r+\pi^\top(\mu-r\1)\Big) f_w(t,w)
+ \frac12 w^2 \big(\pi^\top\Sigma\pi\big) f_{ww}(t,w).
+\]
+
+\paragraph{Pièges.}
+\begin{itemize}
+  \item Oublier le \(\tfrac12\).
+  \item Mettre \(\pi^\top\sigma\) au lieu de \(\pi^\top\Sigma\pi\) dans le terme en \(f_{ww}\).
+  \item Dériver par rapport à \(w\) au mauvais ordre : \(f_w\) vs \(f_{ww}\).
+\end{itemize}
+
+\subsection*{3. Écriture et interprétation de la HJB}
+\addcontentsline{toc}{subsection}{3. Écriture et interprétation de la HJB}
+\paragraph{Type d'exercice.}
+``Écrire la HJB'' puis ``résoudre''.
+
+\paragraph{Équation.}
+La valeur :
+\[
+V(t,w):=\sup_{\pi}\E\big[U(W_T)\mid W_t=w\big],\qquad V(T,w)=U(w).
+\]
+La HJB :
+\[
+0=\sup_{\pi\in\mathcal{A}}\Big\{V_t(t,w) + \mathcal{L}^\pi V(t,w)\Big\}.
+\]
+Ici :
+\[
+0=\sup_{\pi}\left\{
+V_t + w\Big(r+\pi^\top(\mu-r\1)\Big)V_w + \frac12 w^2(\pi^\top\Sigma\pi)V_{ww}
+\right\}.
+\]
+
+\paragraph{Interprétation (format examen).}
+\begin{itemize}
+  \item \(V_t\) : valeur du temps (proximité de \(T\)).
+  \item Terme en \(V_w\) : effet du drift de richesse sur l'utilité marginale.
+  \item Terme en \(V_{ww}\) : pénalité de risque via concavité (\(V_{ww}<0\)).
+\end{itemize}
+
+\subsection*{4. Condition du premier ordre (FOC) et rôle de la concavité}
+\addcontentsline{toc}{subsection}{4. Condition du premier ordre (FOC) et rôle de la concavité}
+\paragraph{Type d'exercice.}
+Maximiser l'expression en \(\pi\) dans la HJB.
+
+\paragraph{Méthode générale.}
+Dans la HJB, isoler le terme à maximiser :
+\[
+\sup_{\pi}\left\{ w(\pi^\top(\mu-r\1))V_w + \frac12 w^2(\pi^\top\Sigma\pi)V_{ww}\right\}.
+\]
+C'est un problème quadratique concave en \(\pi\) si \(\Sigma\succ 0\) et \(V_{ww}<0\).
+
+\paragraph{FOC (dimension \(d\)).}
+Dériver par rapport à \(\pi\) :
+\[
+0 = w(\mu-r\1)V_w + w^2 V_{ww}\,\Sigma \pi^\star.
+\]
+Donc :
+\[
+\boxed{\;\pi^\star(t,w)= -\frac{V_w(t,w)}{w V_{ww}(t,w)}\,\Sigma^{-1}(\mu-r\1)\;}
+\]
+
+\paragraph{Pièges.}
+\begin{itemize}
+  \item Confondre \(\Sigma^{-1}(\mu-r\1)\) avec \((\mu-r\1)/\sigma^2\) (seulement vrai en 1D).
+  \item Oublier le signe : \(V_{ww}<0\Rightarrow\) la fraction devient positive si \(\mu-r>0\).
+  \item Ne pas justifier la concavité : \(V\) concave en \(w\) \(\Rightarrow\) maximum bien défini.
+\end{itemize}
+
+\subsection*{5. Cas CRRA détaillé (solution complète) et apparition du Sharpe}
+\addcontentsline{toc}{subsection}{5. Cas CRRA détaillé (solution complète) et apparition du Sharpe}
+\paragraph{Hypothèse.}
+\(U(w)=\frac{w^{1-\gamma}}{1-\gamma}\), \(\gamma>0\), \(\gamma\neq 1\). (Le cas \(\gamma=1\) se traite avec \(U(w)=\ln w\).)
+
+\paragraph{Ansatz à connaître.}
+On essaie une solution de la forme :
+\[
+V(t,w)=\frac{w^{1-\gamma}}{1-\gamma}\,e^{k(T-t)}
+\quad\text{(ou }A(t)\frac{w^{1-\gamma}}{1-\gamma}\text{)}.
+\]
+Alors :
+\[
+V_w = w^{-\gamma}e^{k(T-t)},\qquad
+V_{ww} = -\gamma w^{-\gamma-1}e^{k(T-t)}.
+\]
+On en déduit le \emph{coefficient d'aversion relative} dans la FOC :
+\[
+-\frac{V_w}{wV_{ww}}=\frac{1}{\gamma}.
+\]
+
+\paragraph{Allocation optimale multi-actifs.}
+En injectant dans la formule générale :
+\[
+\boxed{\;\pi^\star=\frac{1}{\gamma}\,\Sigma^{-1}(\mu-r\1)\;}
+\]
+Elle est \textbf{constante} (ni \(t\) ni \(w\)) dans ce modèle stationnaire : \emph{constant-mix / proportion constante}.
+
+\paragraph{Où apparaît le Sharpe.}
+En dimension 1 :
+\[
+\pi^\star=\frac{\mu-r}{\gamma\sigma^2}
+\quad\Rightarrow\quad
+\pi^\star\sigma = \frac{1}{\gamma}\frac{\mu-r}{\sigma}
+=\frac{1}{\gamma}\times \text{(Sharpe instantané)}.
+\]
+En \(d\) dimensions, le rôle du Sharpe est joué par la quantité quadratique :
+\[
+(\mu-r\1)^\top\Sigma^{-1}(\mu-r\1),
+\]
+qui est un \emph{Sharpe au carré} de marché (maximal si tu optimises le Sharpe).
+
+\paragraph{Constante \(k\) (utile si demandé).}
+En remplaçant \(\pi^\star\) dans la HJB, on obtient :
+\[
+k = (1-\gamma)\left(r + \frac{1}{2\gamma}(\mu-r\1)^\top\Sigma^{-1}(\mu-r\1)\right).
+\]
+(La forme exacte dépend de la convention \(e^{k(T-t)}\) vs \(A(t)\), mais le terme clef est la présence de \((\mu-r\1)^\top\Sigma^{-1}(\mu-r\1)\).)
+
+\subsection*{6. Vérification (théorème de vérification) --- ce qu'on attend à l'examen}
+\addcontentsline{toc}{subsection}{6. Vérification (théorème de vérification) --- ce qu'on attend à l'examen}
+\paragraph{Type d'exercice.}
+``Vérifier que la candidate \(V\) et la stratégie \(\pi^\star\) sont optimales''.
+
+\paragraph{Template.}
+\begin{itemize}
+  \item Montrer \(V\in C^{1,2}\), concave en \(w\), et \(V(T,w)=U(w)\).
+  \item Montrer que, pour tout \(\pi\), \(V_t+\mathcal{L}^\pi V\le 0\).
+  \item Montrer que pour \(\pi^\star\), \(V_t+\mathcal{L}^{\pi^\star} V=0\) (FOC + concavité).
+  \item Conditions d'intégrabilité/admissibilité (souvent : \(\E[\int_0^T \|\pi_t\|^2 \dd t]<\infty\)).
+  \item Conclure : \(V\) est la fonction valeur et \(\pi^\star\) est optimale.
+\end{itemize}
+
+\subsection*{7. Utilisation de Feynman--Kac (si applicable)}
+\addcontentsline{toc}{subsection}{7. Utilisation de Feynman--Kac (si applicable)}
+\paragraph{Quand ça tombe.}
+Si, après avoir fixé un contrôle \(\pi\) (ou après substitution de \(\pi^\star\)), tu obtiens une \textbf{EDP linéaire} du type :
+\[
+V_t + \mathcal{L}V - c(t,x)V + g(t,x)=0,\qquad V(T,\cdot)=\Phi,
+\]
+alors Feynman--Kac donne une représentation en espérance sous la dynamique associée.
+
+\paragraph{Piège.}
+Dans Merton-CRRA, la HJB devient explicitement résoluble via ansatz ; Feynman--Kac est surtout utile pour des \emph{problèmes linéarisés} ou des \emph{valeurs} conditionnelles (pricing) plutôt que pour la partie \(\sup\).
+
+\subsection*{8. Cas multi-actifs : matrices, vecteurs, formule optimale en dimension \(d\)}
+\addcontentsline{toc}{subsection}{8. Cas multi-actifs : matrices, vecteurs, formule optimale en dimension \(d\)}
+\paragraph{Formules indispensables.}
+\begin{itemize}
+  \item Covariance : \(\Sigma=\sigma\sigma^\top\).
+  \item Prime vectorielle : \( \mu-r\1\).
+  \item Allocation optimale (CRRA) :
+  \[
+  \boxed{\;\pi^\star=\frac{1}{\gamma}\Sigma^{-1}(\mu-r\1)\;}
+  \]
+  \item Version générale (utilité inconnue) :
+  \[
+  \boxed{\;\pi^\star(t,w)= -\frac{V_w}{w V_{ww}}\,\Sigma^{-1}(\mu-r\1)\;}
+  \]
+\end{itemize}
+
+\paragraph{Pièges.}
+\begin{itemize}
+  \item Inverser \(\sigma\) au lieu de \(\Sigma\). En \(d\) actifs, \(\sigma\) n'est pas carrée en général.
+  \item Oublier que \(\Sigma^{-1}(\mu-r\1)\) est un \textbf{vecteur} : chaque poids dépend de toutes les corrélations.
+\end{itemize}
+
+\subsection*{9. ``Pourquoi \(\Sigma^{-1}(\mu-r\1)\) ?'' (lecture examen)}
+\addcontentsline{toc}{subsection}{9. ``Pourquoi \(\Sigma^{-1}(\mu-r\1)\) ?'' (lecture examen)}
+À l'examen, si tu dois commenter la forme :
+\begin{itemize}
+  \item \(\mu-r\1\) = récompense (drift excédentaire).
+  \item \(\Sigma^{-1}\) = pénalisation du risque \emph{et} correction des redondances via corrélations.
+  \item \(\frac{1}{\gamma}\) = aversion au risque (CRRA).
+\end{itemize}
+
+\subsection*{10. Fiche formule (1 page)}
+\addcontentsline{toc}{subsection}{10. Fiche formule (1 page)}
+\begin{center}
+\fbox{
+\begin{minipage}{0.96\textwidth}
+\textbf{Dynamique (fractions)} :
+\[
+\dd W_t = W_t\Big(r+\pi_t^\top(\mu-r\1)\Big)\dd t + W_t\,\pi_t^\top\sigma \dd W_t.
+\]
+\textbf{Générateur} :
+\[
+\mathcal{L}^\pi f = w\Big(r+\pi^\top(\mu-r\1)\Big) f_w + \tfrac12 w^2(\pi^\top\Sigma\pi) f_{ww}.
+\]
+\textbf{HJB} :
+\[
+0=\sup_{\pi}\{V_t+\mathcal{L}^\pi V\},\quad V(T,w)=U(w).
+\]
+\textbf{FOC} :
+\[
+\pi^\star = -\frac{V_w}{wV_{ww}}\,\Sigma^{-1}(\mu-r\1).
+\]
+\textbf{CRRA} \(U(w)=\tfrac{w^{1-\gamma}}{1-\gamma}\) :
+\[
+\pi^\star=\frac{1}{\gamma}\Sigma^{-1}(\mu-r\1).
+\]
+\textbf{Sharpe (1D)} : \(\;\pi^\star\sigma = \frac{1}{\gamma}\frac{\mu-r}{\sigma}\).
+\end{minipage}}
+\end{center}
+
+\subsection*{11. Template universel (résolution d'un problème d'allocation dynamique)}
+\addcontentsline{toc}{subsection}{11. Template universel (résolution d'un problème d'allocation dynamique)}
+\begin{enumerate}
+  \item Écrire \(\dd W_t\) proprement (drift + diffusion).
+  \item Définir \(V(t,w)\), poser la condition terminale.
+  \item Calculer \(\mathcal{L}^\pi V\) via Itô / générateur.
+  \item Écrire HJB et isoler le terme à optimiser en \(\pi\).
+  \item Faire la FOC, obtenir \(\pi^\star\) en fonction de \(V_w,V_{ww}\).
+  \item Deviner une forme de \(V\) (CRRA : puissance) et simplifier \(-V_w/(wV_{ww})\).
+  \item Substituer \(\pi^\star\) dans HJB pour déterminer les constantes (si demandé).
+  \item Vérification : régularité, concavité, admissibilité, égalité/inegalité HJB.
+\end{enumerate}
+
+\subsection*{12. Règles rapides : ``Si tu vois X, fais Y''}
+\addcontentsline{toc}{subsection}{12. Règles rapides : ``Si tu vois X, fais Y''}
+\begin{itemize}
+  \item \textbf{Tu vois} \(U(w)=\frac{w^{1-\gamma}}{1-\gamma}\) \textbf{alors} essaye \(V(t,w)=A(t)\frac{w^{1-\gamma}}{1-\gamma}\) et vise \(\pi^\star=\frac{1}{\gamma}\Sigma^{-1}(\mu-r\1)\).
+  \item \textbf{Tu vois} une HJB avec \(\sup_\pi\) quadratique \textbf{alors} FOC + concavité \(\Rightarrow\) solution fermée.
+  \item \textbf{Tu vois} un terme \(V_{ww}\) \textbf{alors} pense \emph{concavité} : c'est elle qui rend le problème bien posé.
+  \item \textbf{Tu vois} \(\Sigma^{-1}(\mu-r\1)\) \textbf{alors} commente ``prime corrigée par le risque/corrélations''.
+  \item \textbf{Tu vois} EDP linéaire (pas de \(\sup\)) \textbf{alors} pense Feynman--Kac.
+\end{itemize}
+
+\subsection*{13. Plan de révision en 2 heures avant l'examen}
+\addcontentsline{toc}{subsection}{13. Plan de révision en 2 heures avant l'examen}
+\begin{itemize}
+  \item \textbf{0--20 min} : refaire de mémoire \(\dd W_t\), \(\mathcal{L}^\pi\), HJB, FOC.
+  \item \textbf{20--50 min} : CRRA complet en 1D puis en \(d\)D, insister sur \(\Sigma^{-1}(\mu-r\1)\) et le Sharpe.
+  \item \textbf{50--80 min} : vérification (liste de checks) + pièges (signes, \(\tfrac12\), variance instantanée).
+  \item \textbf{80--110 min} : refaire un exercice type ``écrire HJB + trouver \(\pi^\star\)'' sans regarder.
+  \item \textbf{110--120 min} : relire la fiche formule (section 10) et mémoriser 5 lignes.
+\end{itemize}
+
+\end{document}
+
